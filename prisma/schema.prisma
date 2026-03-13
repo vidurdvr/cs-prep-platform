@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String
+  createdAt     DateTime @default(now())
+  
+  testResults   TestResult[]
+  tests         Test[]
+}
+
+model Question {
+  id            String   @id @default(uuid())
+  text          String
+  options       String   // Stored as JSON string: ["Option A", "Option B", ...]
+  correctOptionIndex Int // 0, 1, 2, or 3
+  explanation   String
+  subject       String
+  language      String?  // Python, Java, C++, JavaScript, etc. or null for General
+  topic         String
+  difficulty    String   // Basics, Intermediate, Expert
+  type          String   // Reasoning, Thinking, Interview
+  
+  testResults   TestResult[]
+}
+
+model Test {
+  id          String       @id @default(uuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id])
+  config      String       // Stored as JSON string: { subject, difficulty, count }
+  score       Int?
+  total       Int
+  createdAt   DateTime     @default(now())
+  status      String       // STARTED, COMPLETED
+  
+  results     TestResult[]
+}
+
+model TestResult {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  testId          String
+  test            Test     @relation(fields: [testId], references: [id])
+  questionId      String
+  question        Question @relation(fields: [questionId], references: [id])
+  userAnswerIndex Int
+  isCorrect       Boolean
+}
